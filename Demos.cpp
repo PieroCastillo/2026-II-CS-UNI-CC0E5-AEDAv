@@ -439,6 +439,9 @@ void DemoMerkleTree() {
     PrintColored(cout, "Pruebas para MerkleTree", Color::Yellow);
 
     MerkleTree<TX, uint64_t, DemoHasher> tree;
+    
+    // cout << "Root hash: " << tree.root_hash() << endl;
+    cout << "Root valido: " << tree.verify_root() << endl;
 
     // Insercion
     for (TX i = 1; i <= 8; ++i)

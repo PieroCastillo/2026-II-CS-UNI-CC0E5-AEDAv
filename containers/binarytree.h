@@ -311,4 +311,4 @@ void BaseBinaryTree<Traits, Mixins...>::visualize() const {
     );
 }
 
-#endif // __MERKLE_TREE_H__
+#endif // __BINARYTREE_H__
