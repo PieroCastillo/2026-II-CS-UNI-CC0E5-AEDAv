@@ -15,6 +15,7 @@
 #include "containers/avltree.h"
 #include "containers/HashTable.h"
 #include "containers/MerkleTree.h"
+#include "containers/BTree.h"
 #include "utilities/printcolored.h"
 #include "Demos.h"
 using namespace std;
@@ -377,18 +378,18 @@ void DemoHashTable() {
     HashTable<string, TX> table;
 
     // Insercion
-    table.insert("Apple",      10, 1);
-    table.insert("Banana",     20, 2);
-    table.insert("Orange",     30, 3);
-    table.insert("Grape",      40, 4);
-    table.insert("Mango",      50, 5);
-    table.insert("Pineapple",  60, 6);
+    table.insert("Apple", 10, 1);
+    table.insert("Banana", 20, 2);
+    table.insert("Orange", 30, 3);
+    table.insert("Grape", 40, 4);
+    table.insert("Mango", 50, 5);
+    table.insert("Pineapple", 60, 6);
     table.insert("Watermelon", 70, 7);
-    table.insert("Papaya",     80, 8);
+    table.insert("Papaya", 80, 8);
     table.insert("Strawberry", 90, 9);
     table.insert("Blueberry", 100, 10);
-    table.insert("Kiwi",      110, 11);
-    table.insert("Peach",     120, 12);
+    table.insert("Kiwi", 110, 11);
+    table.insert("Peach", 120, 12);
 
     table.visualize();
 
@@ -414,7 +415,7 @@ void DemoHashTable() {
     cout << "HashTable leida desde archivo: " << loaded << endl;
 
     // stats
-    cout << "Size: " << loaded.size()<< ", Buckets: " << loaded.bucket_count()<< ", Load factor: " << loaded.load_factor() << endl;
+    cout << "Size: " << loaded.size() << ", Buckets: " << loaded.bucket_count() << ", Load factor: " << loaded.load_factor() << endl;
 
     loaded.clear();
     cout << "HashTable tras clear: " << loaded << endl;
@@ -430,7 +431,7 @@ struct DemoHasher {
     }
 
     Digest hash_pair(Digest left, Digest right) const {
-        return std::hash<Digest>{}(left ^ (right + 0x9E3779B97F4A7C15ULL +(left << 6) + (left >> 2)));
+        return std::hash<Digest>{}(left ^ (right + 0x9E3779B97F4A7C15ULL + (left << 6) + (left >> 2)));
     }
 };
 
@@ -439,7 +440,7 @@ void DemoMerkleTree() {
     PrintColored(cout, "Pruebas para MerkleTree", Color::Yellow);
 
     MerkleTree<TX, uint64_t, DemoHasher> tree;
-    
+
     // cout << "Root hash: " << tree.root_hash() << endl;
     cout << "Root valido: " << tree.verify_root() << endl;
 
@@ -457,7 +458,7 @@ void DemoMerkleTree() {
 
     // Modificacion y reconstruccion
     tree.update(2, 999);
-    cout << "Root tras modificar una hoja: "<< tree.root_hash() << endl;
+    cout << "Root tras modificar una hoja: " << tree.root_hash() << endl;
 
     // Copia y persistencia
     auto copy = tree;
@@ -467,11 +468,116 @@ void DemoMerkleTree() {
     ifstream("merkletree.txt") >> loaded;
 
     cout << "MerkleTree copiado: " << copy.root_hash() << endl;
-    cout << "MerkleTree leido desde archivo: "<< loaded.root_hash() << endl;
+    cout << "MerkleTree leido desde archivo: " << loaded.root_hash() << endl;
 
     // Limpieza
     loaded.clear();
-    cout << "MerkleTree tras clear: "<< loaded.empty() << endl;
+    cout << "MerkleTree tras clear: " << loaded.empty() << endl;
 
     copy.visualize();
+}
+
+void DemoBTree() {
+    cout << "\n";
+    PrintColored(cout, "Pruebas para BTree", Color::Yellow);
+
+    BTree<TX, TX> tree(6, true);
+
+    const vector<pair<TX, Ref>> values = {
+        { 50, 5 },{ 20, 2 },{ 80, 8 },{ 10, 1 },
+        { 30, 3 },{ 70, 7 },{ 90, 9 },{ 40, 4 },
+        { 60, 6 },{ 100, 10 },{ 110, 11 },{ 120, 12 },
+        { 15, 15 },{ 25, 25 },{ 35, 35 },{ 45, 45 },
+        { 55, 55 },{ 65, 65 },{ 75, 75 },{ 85, 85 },
+        { 95, 95 },{ 105, 105 },{ 115, 115 },{ 125, 125 }
+    };
+
+    for (const auto& [key, ref] : values) {
+        if (!tree.Insert(key, ref))
+            cout << "No se pudo insertar: " << key << endl;
+    }
+
+    cout << "BTree tras inserciones: " << tree << endl;
+    cout << "Size: " << tree.size() << ", Height: " << tree.height() << ", Order: " << tree.GetOrder() << endl;
+
+    tree.visualize();
+
+    // recorrido in-order
+    cout << "\nRecorrido in-order:" << endl;
+
+    for (auto it = tree.begin(); it != tree.end(); ++it)
+    {
+        const auto& info = it->value();
+
+        cout << "Key: " << info.key << ", ObjectID: " << info.ObjID << ", UseCounter: " << info.UseCounter << endl;
+    }
+
+    // búsqueda
+    cout << "\nPruebas de Search:" << endl;
+
+    for (TX key : { 10, 50, 90, 125, 999 }) {
+        TX objectId = -1;
+
+        if (tree.Search(key, objectId))
+            cout << "Key " << key << " encontrada. ObjectID: "
+            << objectId << endl;
+        else
+            cout << "Key " << key << " no encontrada." << endl;
+    }
+
+    // FirstThat
+    if (!tree.empty()) {
+        auto threshold = (*tree.begin()).getValue();
+        auto& found = tree.FirstThat(IsGreaterThan<typename decltype(tree)::Node, decltype(threshold)>, threshold);
+
+        cout << "FirstThat (primer valor > " << threshold << "): " << found << endl;
+    }
+
+    // eliminación, prueba redistribuciones y fusiones
+    cout << "\nPruebas de Remove:" << endl;
+
+    for (const auto& [key, ref] : vector<pair<TX, Ref>>{
+        { 10, 1 },{ 30, 3 },{ 50, 5 },{ 70, 7 },
+        { 90, 9 },{ 110, 11 },{ 120, 12 },{ 125, 125 } })
+    {
+        if (tree.Remove(key, ref))
+            cout << "Eliminado: " << key << endl;
+        else
+            cout << "No se pudo eliminar: " << key << endl;
+    }
+
+    cout << "\nBTree tras eliminaciones: " << tree << endl;
+    cout << "Size: " << tree.size() << ", Height: " << tree.height() << endl;
+
+    tree.visualize();
+
+    // copia
+    BTree<TX, TX> copy = tree;
+
+    cout << "\nBTree copiado: " << copy << endl;
+    cout << "Size de la copia: " << copy.size() << endl;
+
+    // persistencia
+    ofstream("btree.txt", ios::trunc) << copy;
+
+    BTree<TX, TX> loaded(6, true);
+
+    ifstream("btree.txt") >> loaded;
+
+    cout << "\nBTree leido desde archivo: " << loaded << endl;
+    cout << "Size: " << loaded.size() << ", Height: " << loaded.height() << endl;
+
+    loaded.visualize();
+
+    // verificar independencia de la copia
+    copy.clear();
+
+    cout << "\nCopia tras clear: " << copy << endl;
+    cout << "Arbol original despues del clear de la copia: " << tree << endl;
+
+    // limpieza
+    loaded.clear();
+
+    cout << "BTree cargado tras clear: " << loaded << endl;
+    cout << "Empty: " << loaded.empty() << endl;
 }

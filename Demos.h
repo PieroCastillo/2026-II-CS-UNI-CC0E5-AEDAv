@@ -13,4 +13,5 @@ void DemoAvlTree();
 void DemoPointersToFunctions();
 void DemoHashTable();
 void DemoMerkleTree();
+void DemoBTree();
 #endif // __DEMOS_H__

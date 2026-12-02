@@ -16,5 +16,6 @@ int main() {
     DemoAvlTree();
     DemoHashTable();
     DemoMerkleTree();
+    DemoBTree();
     return 0;
 }

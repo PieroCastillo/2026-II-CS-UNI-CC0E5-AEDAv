@@ -78,11 +78,9 @@ public:
     using value_type = typename Traits::value_type;
 
     using Hash = typename Traits::Hash;
-using Compare = typename Traits::Compare;
-
-using BucketTraits = HashAvlTraits<key_type, mapped_type, typename Traits::KeyCompareType>;
-
-using Bucket = AvlTree<BucketTraits>;
+    using Compare = typename Traits::Compare;
+    using BucketTraits = HashAvlTraits<key_type, mapped_type, typename Traits::KeyCompareType>;
+    using Bucket = AvlTree<BucketTraits>;
 
     using Node = typename Bucket::Node;
     using NodePtr = typename Bucket::NodePtr;
